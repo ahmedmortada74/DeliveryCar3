@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>مدفوعات/إحصاءات الشهر</title>
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+
+<header>
+  <div class="container">
+    <h1>💰 مدفوعات/إحصاءات الشهر</h1>
+    <div class="chip"><a href="owner.html">العودة للوحة الرحلات</a></div>
+  </div>
+</header>
+
+<main class="container">
+<section class="panel">
+  <label>شهر</label>
+  <input id="month" type="month">
+  <div class="hr"></div>
+
+  <table class="table">
+    <thead>
+      <tr>
+        <th>الراكب</th>
+        <th>ذهاب (عدد)</th>
+        <th>عودة (عدد)</th>
+        <th>مكان الركوب</th>
+        <th>الشهر</th>
+        <th>حالة الدفع</th>
+        <th>رقم الهاتف</th>
+        <th>إجراءات</th>
+      </tr>
+    </thead>
+    <tbody id="paysTable"></tbody>
+  </table>
+</section>
+</main>
+
+<script type="module">
+import {DB,KEYS,monthKey} from './storage.js';
+import {getPayStatus,setPayStatus} from './logic.js';
+
+const month = document.querySelector('#month');
+month.value = monthKey();
+
+/* أسماء الشهور بالعربي */
+const monthsAr = [
+  'يناير','فبراير','مارس','أبريل','مايو','يونيو',
+  'يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'
+];
+
+function renderPaysTable(){
+  const mKey = month.value;
+  const users = DB.read(KEYS.users,[]).filter(u=>u.role!=='owner');
+  const bookings = DB.read(KEYS.bookings,[]);
+
+  const [y,m] = mKey.split('-').map(Number);
+  const monthName = monthsAr[m-1];
+
+  const first = new Date(Date.UTC(y,m-1,1));
+  const last  = new Date(Date.UTC(y,m,0));
+
+  const inMonth = dStr => {
+    const d = new Date(dStr + 'T00:00:00Z');
+    return d >= first && d <= last;
+  };
+
+  const rows = users.map(u=>{
+    const name = u.fullName || u.name || '-';
+    const phone = u.phone || '-';
+
+    const bs = bookings.filter(b=>b.userId===u.id && inMonth(b.date));
+    const mc = bs.filter(b=>b.trip==='morning').length;
+    const rc = bs.filter(b=>b.trip==='return').length;
+
+    const st = getPayStatus(u.id,mKey);
+
+    return `
+      <tr>
+      
+        <td><b>${name}</b></td>
+        <td>${mc}</td>
+        <td>${rc}</td>
+        <td>
+          <b class="copy" onclick="navigator.clipboard.writeText('${u.pickup||''}')">
+            ${u.pickup || '-'}
+          </b>
+        </td>
+            <td><b>${monthName}</b></td>
+        <td>
+          <span class="tag ${st==='paid'?'paid':'unpaid'}">
+            ${st==='paid'?'مدفوع':'غير مدفوع'}
+          </span>
+        </td>
+      
+        <td>${phone}</td>
+        <td class="btn-group">
+          <button class="primary small"
+            onclick="window._p('${u.id}','${mKey}',true)">مدفوع</button>
+          <button class="small"
+            onclick="window._p('${u.id}','${mKey}',false)">غير مدفوع</button>
+        </td>
+      </tr>
+    `;
+  }).join('');
+
+  document.querySelector('#paysTable').innerHTML =
+    rows || `<tr><td colspan="8" class="muted">لا موظفين</td></tr>`;
+}
+
+renderPaysTable();
+month.onchange = renderPaysTable;
+
+window._p = (uid,m,val)=>{
+  setPayStatus(uid,m,val?'paid':'unpaid');
+  renderPaysTable();
+};
+</script>
+
+</body>
+</html>

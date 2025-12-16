@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>تسجيل الدخول</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+
+<body>
+  <header>
+    <div class="container">
+      <h1>🚐 تسجيل الدخول (برقم الهاتف)</h1>
+    </div>
+  </header>
+  <main class="container">
+    <section class="panel">
+      <label>رقم الهاتف</label><input id="loginPhone" type="tel" placeholder="010xxxxxxxx" inputmode="tel"
+        pattern="[0-9]{10,11}">
+      <label>كلمة المرور</label><input id="loginPass" type="password" placeholder="••••••••">
+      <div class="hr"></div><button class="primary lg" id="btnLogin">دخول</button>
+      <div class="hr"></div>
+      <div style="text-align: center;">
+ <p class="muted">مستخدم جديد؟ <a href="register.html">سجّل من هنا</a></p>
+
+      </div>
+     
+    </section>
+  </main>
+  <script type="module">
+    import { ensureOwner } from './storage.js';
+    import { loginByPhone } from './auth.js';
+    ensureOwner();
+    const phone = document.querySelector('#loginPhone');
+    const pass = document.querySelector('#loginPass');
+    document.querySelector('#btnLogin').onclick = () => {
+      const u = loginByPhone(phone.value.trim(), pass.value);
+      if (!u) { alert('بيانات الدخول غير صحيحة'); return }
+      sessionStorage.setItem('currentUser', JSON.stringify(u));
+      location.href = (u.role === 'owner') ? 'owner.html' : 'employee.html';
+    };
+  </script>
+</body>
+
+</html>

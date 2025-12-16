@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>شاشة صاحب السيارة</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+
+<body>
+  <header>
+    <div class="container">
+      <h1>🧑‍🔧 شاشة صاحب السيارة</h1>
+      <div class="chip"><a href="login.html">تسجيل الخروج</a></div>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <!-- ================= إعدادات الرحلات ================= -->
+    <section class="panel">
+      <h3>إعدادات الرحلات</h3>
+
+      <div class="form-grid" style="display:grid;grid-template-columns:repeat(2,1fr);gap:12px">
+
+        <div class="form-field">
+          <label>سعة الذهاب</label>
+          <input id="cm" type="number" min="1" value="14">
+        </div>
+
+        <div class="form-field">
+          <label>سعة العودة</label>
+          <input id="cr" type="number" min="1" value="14">
+        </div>
+
+        <div class="form-field">
+          <label>قيمة الاشتراك الشهري (بالجنيه)</label>
+          <input id="fare" type="number" min="0" value="0">
+        </div>
+
+        <div class="form-field">
+          <label>رابط الدفع InstaPay (اختياري)</label>
+          <input id="plink" placeholder="https://...">
+        </div>
+
+        <div class="form-field">
+          <label>IPA الخاص بصاحب السيارة</label>
+          <input id="ipa" placeholder="name@instapay">
+        </div>
+
+      </div>
+
+      <div class="hr"></div>
+
+      <div class="btn-group" style="display:flex;gap:8px">
+        <button class="primary lg" id="save" style="flex:1">💾 حفظ</button>
+        <button class="secondary lg" style="flex:1" onclick="location.href='payments.html'">💰 مدفوعات الشهر</button>
+      </div>
+    </section>
+
+    <!-- ================= جدول الرحلات ================= -->
+    <section class="panel">
+      <table class="table">
+        <caption>
+          <h3>رحلات اليوم</h3>
+          <label>التاريخ:</label>
+          <input id="date" type="date">
+        </caption>
+
+        <thead>
+          <tr>
+            <th>الاسم</th>
+            <th>رقم الهاتف</th>
+            <th>الحالة</th>
+            <th>مكان الركوب</th>
+            <th>وقت الوصول</th>
+          </tr>
+        </thead>
+
+        <tbody id="lists"></tbody>
+      </table>
+    </section>
+
+  </main>
+
+  <!-- ================= JavaScript ================= -->
+  <script type="module">
+    import { DB, KEYS, todayStr } from './storage.js';
+    import { getSettings, setSettings, bookingsFor, getPayStatus } from './logic.js';
+
+    /* تحميل الإعدادات */
+    let s = getSettings();
+    cm.value = s.capMorning;
+    cr.value = s.capReturn;
+    fare.value = s.monthlyFare || 0;
+    plink.value = s.payLink || '';
+    ipa.value = s.ipa || '';
+
+    /* حفظ الإعدادات */
+    save.onclick = () => {
+      setSettings({
+        capMorning: +cm.value || 14,
+        capReturn: +cr.value || 14,
+        monthlyFare: +fare.value || 0,
+        payLink: plink.value.trim(),
+        ipa: ipa.value.trim()
+      });
+      alert('تم الحفظ');
+    };
+
+    /* التاريخ */
+    date.value = todayStr();
+
+    /* إنشاء صف */
+    function listRow(b) {
+      const u = DB.read(KEYS.users, []).find(x => x.id === b.userId) || {};
+      const st = getPayStatus(u.id, '');
+
+      return `
+    <tr>
+      <td><b>${u.fullName || u.name || '-'}</b></td>
+      <td>${u.phone || '-'}</td>
+      <td>
+        <span class="tag ${st === 'paid' ? 'paid' : 'unpaid'}">
+          ${st === 'paid' ? 'مدفوع' : 'غير مدفوع'}
+        </span>
+      </td>
+      <td class="copy"
+          onclick="navigator.clipboard.writeText('${u.pickup || ''}')">
+        ${u.pickup || '-'}
+      </td>
+      <td>${b.eta || '-'}</td>
+    </tr>
+  `;
+    }
+
+    /* عرض البيانات */
+    function renderLists() {
+      const d = date.value;
+      const morning = bookingsFor(d, 'morning');
+      const ret = bookingsFor(d, 'return');
+
+      let html = '';
+
+      html += `
+    <tr><td colspan="5"><b>🚗 ذهاب</b></td></tr>
+    ${morning.length ? morning.map(listRow).join('')
+          : '<tr><td colspan="5" class="muted">لا حجوزات</td></tr>'}
+  `;
+
+      html += `
+    <tr><td colspan="5"><b>↩️ عودة</b></td></tr>
+    ${ret.length ? ret.map(listRow).join('')
+          : '<tr><td colspan="5" class="muted">لا حجوزات</td></tr>'}
+  `;
+
+      lists.innerHTML = html;
+    }
+
+    renderLists();
+    date.onchange = renderLists;
+  </script>
+
+</body>
+
+</html>

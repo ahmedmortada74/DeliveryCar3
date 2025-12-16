@@ -1,0 +1,543 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>بدء — التحضير</title>
+    <meta name="theme-color" content="#0f172a">
+
+    <style>
+        :root {
+            --bg: #0f172a;
+            --panel: #111827;
+            --text: #e5e7eb;
+            --muted: #9ca3af;
+            --acc: #22c55e;
+            --acc2: #60a5fa;
+            --warn: #f59e0b;
+            --danger: #ef4444;
+            --road: #0b1220;
+            --lane: #b0b6c6;
+        }
+
+        * {
+            box-sizing: border-box
+        }
+
+        html,
+        body {
+            height: 100%
+        }
+
+        body {
+            margin: 0;
+            background: linear-gradient(160deg, var(--bg), #0b1222);
+            color: var(--text);
+            font-family: system-ui, Segoe UI, Roboto, Arial;
+            overflow: hidden;
+        }
+
+        /* مشهد بمنظور */
+        .scene {
+            position: relative;
+            width: 100%;
+            height: 100vh;
+            perspective: 1000px;
+            isolation: isolate;
+        }
+
+        /* خلفيات */
+        .sky {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(180deg, #0b1222 0%, #101827 50%, #0b1220 100%);
+        }
+
+        .sun {
+            position: absolute;
+            top: 8%;
+            inset-inline: 12%;
+            width: 140px;
+            height: 140px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 50% 40%, rgba(250, 204, 21, .9), rgba(250, 204, 21, .15) 60%, transparent 70%);
+            filter: blur(2px);
+            opacity: .55;
+            transform: translateZ(-300px) scale(1.1);
+        }
+
+        .clouds {
+            position: absolute;
+            top: 15%;
+            inset: 0;
+            height: 160px;
+            overflow: hidden;
+            opacity: .35;
+            transform: translateZ(-280px);
+        }
+
+        .clouds::before,
+        .clouds::after {
+            content: "";
+            position: absolute;
+            top: 30px;
+            width: 200%;
+            height: 160px;
+            background:
+                radial-gradient(circle at 10% 50%, #cbd5e1 0 6%, transparent 7%),
+                radial-gradient(circle at 18% 65%, #cbd5e1 0 7%, transparent 8%),
+                radial-gradient(circle at 26% 48%, #cbd5e1 0 5%, transparent 6%),
+                radial-gradient(circle at 34% 70%, #cbd5e1 0 5%, transparent 6%),
+                radial-gradient(circle at 48% 50%, #cbd5e1 0 7%, transparent 8%),
+                radial-gradient(circle at 64% 58%, #cbd5e1 0 6%, transparent 7%),
+                radial-gradient(circle at 78% 50%, #cbd5e1 0 5%, transparent 6%),
+                radial-gradient(circle at 92% 65%, #cbd5e1 0 6%, transparent 7%);
+            animation: cloudsMove 45s linear infinite;
+            filter: blur(6px);
+        }
+
+        .clouds::after {
+            top: 80px;
+            opacity: .5;
+            animation-duration: 65s;
+        }
+
+        @keyframes cloudsMove {
+            from {
+                transform: translateX(0);
+            }
+
+            to {
+                transform: translateX(-40%);
+            }
+        }
+
+        .city {
+            position: absolute;
+            bottom: 30%;
+            inset: 0;
+            height: 180px;
+            background:
+                linear-gradient(0deg, rgba(17, 24, 39, .6), rgba(17, 24, 39, 0) 80%),
+                repeating-linear-gradient(90deg,
+                    rgba(59, 75, 99, .6) 0 60px, rgba(59, 75, 99, .35) 60px 120px,
+                    rgba(59, 75, 99, .5) 120px 180px);
+            clip-path: polygon(0 100%, 0 50%, 8% 45%, 16% 60%, 24% 40%, 32% 55%, 40% 42%, 48% 62%, 56% 40%, 64% 58%, 72% 44%, 80% 62%, 88% 46%, 96% 60%, 100% 48%, 100% 100%);
+            transform: translateZ(-200px);
+            opacity: .55;
+            animation: cityPan 60s linear infinite;
+        }
+
+        @keyframes cityPan {
+            from {
+                transform: translateX(0) translateZ(-200px);
+            }
+
+            to {
+                transform: translateX(-15%) translateZ(-200px);
+            }
+        }
+
+        /* طريق بمنظور */
+        .road {
+            position: absolute;
+            bottom: 0;
+            inset-inline: 0;
+            height: 46vh;
+            transform: rotateX(52deg) translateZ(-120px);
+            transform-origin: bottom center;
+            background: linear-gradient(0deg, #0a111d, #0b1220 65%, #0d1424);
+            box-shadow: 0 -40px 80px rgba(0, 0, 0, .5) inset;
+        }
+
+        .road-edge {
+            position: absolute;
+            inset-inline: 0;
+            bottom: 0;
+            height: 46vh;
+            transform: rotateX(52deg) translateZ(-120px);
+            background:
+                linear-gradient(90deg, #334155 0 3px, transparent 3px calc(50% - 90px), transparent calc(50% + 90px) calc(100% - 3px), #334155 calc(100% - 3px) 100%);
+            mix-blend-mode: screen;
+            opacity: .4;
+            pointer-events: none;
+        }
+
+        /* خطوط المسار المتقطعة (حركة دائمة) */
+        .lane {
+            position: absolute;
+            inset-inline: 0;
+            bottom: 20vh;
+            height: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            pointer-events: none;
+        }
+
+        .lane::before {
+            content: "";
+            display: block;
+            width: 80%;
+            height: 6px;
+            border-radius: 6px;
+            background: repeating-linear-gradient(90deg, transparent 0 40px, var(--lane) 40px 80px);
+            filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .4));
+            animation: laneMove 900ms linear infinite;
+            opacity: .9;
+        }
+
+        @keyframes laneMove {
+            from {
+                background-position: 0 0;
+            }
+
+            to {
+                background-position: -80px 0;
+            }
+        }
+
+        /* كاميرا تهتز بخفة (loop) */
+        .camera {
+            position: absolute;
+            inset: 0;
+            transform-style: preserve-3d;
+            animation: cameraPan 3.8s ease-in-out infinite;
+        }
+
+        @keyframes cameraPan {
+            0% {
+                transform: translateX(0) translateY(0) rotateZ(0deg);
+            }
+
+            30% {
+                transform: translateX(-12px) translateY(-4px) rotateZ(-0.6deg);
+            }
+
+            60% {
+                transform: translateX(8px) translateY(2px) rotateZ(0.4deg);
+            }
+
+            100% {
+                transform: translateX(0) translateY(0) rotateZ(0deg);
+            }
+        }
+
+        /* العربية: حركة مستمرة بلا توقف (تخرج من اليسار وتعود من اليمين) */
+        .car-wrap {
+            position: absolute;
+            bottom: 22vh;
+            width: min(300px, 64vw);
+            /* تبدأ خارج يمين الشاشة وتكرر */
+            animation: carLoop 3.8s linear infinite;
+            will-change: transform;
+            filter: drop-shadow(0 18px 22px rgba(0, 0, 0, .6));
+        }
+
+        @keyframes carLoop {
+            0% {
+                transform: translateX(65vw);
+            }
+
+            100% {
+                transform: translateX(-85vw);
+            }
+        }
+
+        /* جسم العربية يهتز خفيف (loop) */
+        .car {
+            animation: bodyBounce 600ms ease-in-out infinite;
+            transform-origin: center;
+        }
+
+        @keyframes bodyBounce {
+            0% {
+                transform: translateY(0) rotateZ(0.05deg);
+            }
+
+            50% {
+                transform: translateY(0.8px) rotateZ(-0.08deg);
+            }
+
+            100% {
+                transform: translateY(0) rotateZ(0.05deg);
+            }
+        }
+
+        /* العجلات: دوران حول نفسها (loop) */
+        .wheel {
+            transform-box: fill-box;
+            /* مهم لعناصر SVG */
+            transform-origin: center;
+            /* مركز العجلة */
+            animation: wheelSpin 0.9s linear infinite;
+        }
+
+        @keyframes wheelSpin {
+            from {
+                transform: rotate(0)
+            }
+
+            to {
+                transform: rotate(360deg)
+            }
+        }
+
+        /* أثر العادم مستمر */
+        .exhaust {
+            position: absolute;
+            bottom: 18vh;
+            width: 120px;
+            height: 60px;
+            pointer-events: none;
+            filter: blur(2px);
+            animation: exhaustFollow 3.8s linear infinite;
+        }
+
+        /* تتبع مسار العربية */
+        @keyframes exhaustFollow {
+            0% {
+                transform: translateX(65vw);
+            }
+
+            100% {
+                transform: translateX(-85vw);
+            }
+        }
+
+        .exhaust::before,
+        .exhaust::after {
+            content: "";
+            position: absolute;
+            bottom: 0;
+            inset-inline-end: 12px;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(226, 232, 240, .65), rgba(226, 232, 240, .0) 70%);
+            animation: puff 900ms ease-out infinite;
+            opacity: .8;
+        }
+
+        .exhaust::after {
+            animation-duration: 1100ms;
+            transform: translateY(6px) translateX(-6px);
+            opacity: .6;
+        }
+
+        @keyframes puff {
+            from {
+                transform: translateX(0) translateY(0) scale(.6);
+                opacity: .7;
+            }
+
+            to {
+                transform: translateX(-24px) translateY(-18px) scale(1.4);
+                opacity: 0;
+            }
+        }
+
+        /* ظل العربية يتابعها (loop) */
+        .car-shadow {
+            position: absolute;
+            bottom: 14vh;
+            width: min(240px, 54vw);
+            height: 12px;
+            background: radial-gradient(ellipse at center, rgba(0, 0, 0, .45), rgba(0, 0, 0, 0) 70%);
+            filter: blur(4px);
+            animation: shadowFollow 3.8s linear infinite;
+        }
+
+        @keyframes shadowFollow {
+            0% {
+                transform: translateX(65vw);
+            }
+
+            100% {
+                transform: translateX(-85vw);
+            }
+        }
+
+        /* أضواء أمامية تتبع العربية (loop) */
+        .headlight {
+            position: absolute;
+            bottom: 23vh;
+            width: 160px;
+            height: 60px;
+            background:
+                radial-gradient(ellipse at 80% 40%, rgba(245, 158, 11, .35), rgba(245, 158, 11, 0) 70%),
+                radial-gradient(ellipse at 90% 60%, rgba(245, 158, 11, .25), rgba(245, 158, 11, 0) 80%);
+            filter: blur(2px);
+            opacity: .5;
+            pointer-events: none;
+            animation: lightFollow 3.8s linear infinite;
+        }
+
+        @keyframes lightFollow {
+            0% {
+                transform: translateX(calc(65vw + 16px));
+            }
+
+            100% {
+                transform: translateX(calc(-85vw - 16px));
+            }
+        }
+
+        /* عناصر واجهة */
+        .skip {
+            position: absolute;
+            top: 18px;
+            inset-inline-start: 18px;
+            padding: 8px 12px;
+            border-radius: 999px;
+            border: 1px solid #2a3344;
+            background: #0b1220;
+            color: var(--text);
+            font-size: 13px;
+            cursor: pointer;
+            z-index: 10;
+        }
+
+        .skip:hover {
+            filter: brightness(1.08)
+        }
+
+        .title {
+            position: absolute;
+            top: 20px;
+            inset-inline: 0;
+            text-align: center;
+            padding: 0 16px;
+            font-weight: 700;
+            opacity: .9;
+            text-shadow: 0 2px 10px rgba(0, 0, 0, .4);
+            z-index: 5;
+        }
+
+        /* تقليل الحركة */
+        @media (prefers-reduced-motion: reduce) {
+
+            .car-wrap,
+            .lane::before,
+            .wheel,
+            .car,
+            .camera,
+            .clouds::before,
+            .clouds::after,
+            .exhaust::before,
+            .exhaust::after,
+            .car-shadow,
+            .headlight,
+            .exhaust,
+            .city {
+                animation: none !important;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="scene" aria-label="مشهد واقعي لسيارة تتحرك باستمرار على طريق">
+        <div class="camera">
+            <div class="sky" aria-hidden="true"></div>
+            <div class="sun" aria-hidden="true"></div>
+            <div class="clouds" aria-hidden="true"></div>
+            <div class="city" aria-hidden="true"></div>
+
+            <div class="road" aria-hidden="true"></div>
+            <div class="road-edge" aria-hidden="true"></div>
+            <div class="lane" aria-hidden="true"></div>
+
+            <!-- العربية (SVG) -->
+            <div class="car-wrap">
+                <svg class="car" viewBox="0 0 360 160" xmlns="http://www.w3.org/2000/svg" aria-label="سيارة واقعية">
+                    <defs>
+                        <linearGradient id="carPaint" x1="0" y1="0" x2="1" y2="1">
+                            <stop offset="0%" stop-color="#115e38" />
+                            <stop offset="100%" stop-color="#063e2d" />
+                        </linearGradient>
+                        <linearGradient id="glass" x1="0" y1="0" x2="1" y2="0">
+                            <stop offset="0%" stop-color="#6cb1ff" stop-opacity=".85" />
+                            <stop offset="100%" stop-color="#3a8bda" stop-opacity=".75" />
+                        </linearGradient>
+                        <linearGradient id="bumper" x1="0" y1="0" x2="1" y2="0">
+                            <stop offset="0%" stop-color="#1f2937" />
+                            <stop offset="100%" stop-color="#0b1220" />
+                        </linearGradient>
+                    </defs>
+
+                    <!-- الهيكل السفلي والمصدات -->
+                    <rect x="60" y="74" width="240" height="46" rx="10" fill="url(#carPaint)" stroke="#1f6b47"
+                        stroke-width="3" />
+                    <rect x="64" y="108" width="232" height="14" rx="6" fill="url(#bumper)" opacity=".95" />
+
+                    <!-- الكابينة -->
+                    <path d="M110,50 C140,25 230,25 260,50 L260,85 L110,85 Z" fill="url(#glass)" stroke="#2d50a9"
+                        stroke-width="3" />
+
+                    <!-- أعمدة الأبواب -->
+                    <rect x="170" y="50" width="6" height="35" fill="#0b1220" opacity=".6" />
+                    <rect x="210" y="50" width="6" height="35" fill="#0b1220" opacity=".6" />
+
+                    <!-- مقابض -->
+                    <rect x="150" y="92" width="22" height="4" rx="2" fill="#e5e7eb" opacity=".8" />
+                    <rect x="230" y="92" width="22" height="4" rx="2" fill="#e5e7eb" opacity=".8" />
+
+                    <!-- شريط زخرفة -->
+                    <rect x="80" y="100" width="200" height="6" rx="3" fill="#22c55e" opacity=".7" />
+
+                    <!-- مصابيح -->
+                    <circle cx="288" cy="96" r="7" fill="#f59e0b" />
+                    <circle cx="72" cy="96" r="7" fill="#ef4444" />
+
+                    <!-- العجلات تدور حول نفسها -->
+                    <g class="wheel">
+                        <circle cx="126" cy="118" r="22" fill="#0b1220" stroke="#2a3344" stroke-width="4" />
+                        <circle cx="126" cy="118" r="10" fill="#d1d5db" />
+                        <path d="M126 108 L126 128 M116 118 L136 118 M120 112 L132 124 M120 124 L132 112"
+                            stroke="#9ca3af" stroke-width="2" />
+                    </g>
+                    <g class="wheel">
+                        <circle cx="246" cy="118" r="22" fill="#0b1220" stroke="#2a3344" stroke-width="4" />
+                        <circle cx="246" cy="118" r="10" fill="#d1d5db" />
+                        <path d="M246 108 L246 128 M236 118 L256 118 M240 112 L252 124 M240 124 L252 112"
+                            stroke="#9ca3af" stroke-width="2" />
+                    </g>
+
+                    <!-- ظل خفيف على الهيكل ليبدو محدّب -->
+                    <rect x="60" y="74" width="240" height="46" rx="10" fill="url(#carPaint)" opacity=".15" />
+                </svg>
+            </div>
+
+            <!-- عناصر تتبع العربية -->
+            <div class="exhaust" aria-hidden="true"></div>
+            <div class="car-shadow" aria-hidden="true"></div>
+            <div class="headlight" aria-hidden="true"></div>
+
+            <!-- واجهة -->
+            <h1 class="title">هتوصل يعني هتوصل</h1>
+            <button class="skip" id="skipBtn" type="button" aria-label="تخطي">تخطي</button>
+        </div>
+    </div>
+
+    <script>
+        // زمن التحويل (اختياري). إذا لا تريد تحويل تلقائي، علّق السطر أدناه.
+        const REDIRECT_MS = 5000; // 5 ثواني
+        let redirected = false;
+        function goNext() {
+            if (redirected) return;
+            redirected = true;
+            window.location.href = 'register.html';
+        }
+        const timer = setTimeout(goNext, REDIRECT_MS);
+
+        // زر تخطي يسمح بالدخول فورًا
+        document.getElementById('skipBtn').addEventListener('click', () => {
+            clearTimeout(timer); goNext();
+        });
+
+        // ملاحظة: الحركة مستمرة بلا توقف،    // ملاحظة: الحركة مستمرة بلا توقف، لذلك لا نعتمد على animationend هنا.
+    </script>
+</body>

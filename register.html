@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>تسجيل مستخدم</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+  <header>
+    <div class="container">
+      <h1>📝 تسجيل (الاسم الثنائي + الهاتف + كلمة المرور + مكان الركوب)</h1>
+    </div>
+  </header>
+  <main class="container">
+    <section class="panel">
+      <label>الاسم (ثنائي على الأقل)</label><input id="fullName" placeholder="مثال: أحمد علي">
+      <label>رقم الهاتف (يُستخدم للدخول)</label><input id="phone" type="tel" placeholder="010xxxxxxxx" inputmode="tel"
+        pattern="[0-9]{10,11}">
+      <label>كلمة المرور</label><input id="pass" type="password" placeholder="••••••••">
+      <label><input id="isOwner" type="checkbox" style="width:auto"> تسجيل كـ صاحب السيارة</label>
+      <div id="pickupBlock">
+        <label>مكان الركوب (لـ الراكب/الموظف)</label>
+        <input id="pickup" placeholder="مثال: الكرنك، البياضية، طيبة">
+      </div>
+      <div class="hr"></div>
+      <div class="btn-group"><button class="primary lg" id="btnRegister">تسجيل</button>
+        </div>
+        <div style="text-align: center;">
+        <a class="info lg"
+          href="login.html" >لدي حساب بالفعل</a>
+        </div>
+
+    </section>
+  </main>
+  <script type="module">
+    import { registerSimple } from './js/auth.js';
+    import { ensureOwner } from './js/storage.js';
+    ensureOwner();
+    const g = id => document.getElementById(id);
+    const togglePickup = () => g('pickupBlock').style.display = g('isOwner').checked ? 'none' : 'block';
+    g('isOwner').onchange = togglePickup; togglePickup();
+
+    document.querySelector('#btnRegister').onclick = () => {
+      try {
+        const payload = {
+          role: g('isOwner').checked ? 'owner' : 'employee',
+          fullName: g('fullName').value.trim(),
+          phone: g('phone').value.trim(),
+          pass: g('pass').value,
+          pickup: g('isOwner').checked ? '' : g('pickup').value.trim()
+        };
+        const u = registerSimple(payload);
+        alert('تم التسجيل. يمكنك الدخول الآن بالهاتف وكلمة المرور.');
+        location.href = 'login.html';
+      } catch (e) { alert(e.message) }
+    };
+  </script>
+</body>
+
+</html>

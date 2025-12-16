@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>شاشة الموظف</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+
+<body>
+  <header>
+    <div class="container">
+      <h1>👤 شاشة الموظف</h1>
+      <div class="chip"><a href="login.html">تسجيل الخروج</a></div>
+    </div>
+  </header>
+  <main class="container">
+    <section class="panel">
+      <div id="profile"></div>
+      <div class="hr"></div>
+      <label>التاريخ</label><input id="date" type="date">
+      <label>وقت وصول السيارة (تقريبي)</label><input id="eta" type="time" value="07:30">
+      <div class="hr"></div>
+      <div class="btn-group">
+        <button class="primary lg" id="bm">حجز الذهاب</button>
+        <button class="primary lg" id="br">حجز العودة</button>
+      </div>
+      <div class="hr"></div>
+      <div id="caps" class="muted"></div>
+    </section>
+    <section class="panel">
+      <h3>🧾 الدفع</h3>
+      <div id="payBox"></div>
+    </section>
+    <section class="panel">
+      <h3>📋 حجوزاتي</h3>
+      <table class="table">
+        <thead>
+          <tr>
+            <th>التاريخ</th>
+            <th>الراكب</th>
+            <th>نوع</th>
+            <th>وقت الوصول</th>
+            <th>الحالة</th>
+            <th>إجراء</th>
+          </tr>
+        </thead>
+        <tbody id="list"></tbody>
+      </table>
+    </section>
+  </main>
+  <script type="module">
+    import { DB, KEYS, todayStr, monthKey } from './storage.js';
+    import { getSettings, bookingsFor, book, cancelBooking, getPayStatus } from './logic.js';
+    import { checkMonthlyReminders } from './reminder.js';
+    const u = JSON.parse(sessionStorage.getItem('currentUser') || 'null');
+    if (!u || u.role !== 'employee') { location.href = 'login.html' }
+    const s = getSettings();
+    const prof = document.querySelector('#profile');
+    const paySt = getPayStatus(u.id, monthKey()) === 'paid' ? 'مدفوع' : 'غير مدفوع';
+    const name = u.fullName || u.name || '-';
+    prof.innerHTML = `<div class="grid two">
+  <div>
+    <div>الاسم: <b>${name}</b></div>
+    <div>الهاتف: <b>${u.phone || '-'}</b></div>
+    <div>مكان الركوب: <b class='copy' title='انسخ' onclick="navigator.clipboard.writeText('${u.pickup || ''}')">${u.pickup || '-'}</b></div>
+  </div>
+  <div>
+    <div>قيمة الاشتراك الشهري: <b>${s.monthlyFare || 0} جنيه</b></div>
+    <div>حالة سداد الشهر: <span class="tag ${paySt === 'مدفوع' ? 'paid' : 'unpaid'}">${paySt}</span></div>
+  </div>
+</div>`;
+
+    // صندوق الدفع للراكب
+    const payBox = document.querySelector('#payBox');
+    payBox.innerHTML = `
+  <div class='notice'>
+    <p>ادفع الاشتراك لصاحب السيارة عبر الـ IPA المسجل في الإعدادات.</p>
+    <p>IPA: <b class='copy' title='انسخ' onclick="navigator.clipboard.writeText('${s.ipa || ''}')">${s.ipa || '-'}</b></p>
+    ${s.payLink ? `<p><a class='info lg' target='_blank' href='${s.payLink}'>فتح رابط الدفع (اختياري)</a></p>` : ''}
+    <div class='grid two'>
+      <div>
+        <label>المبلغ (جنيه)</label>
+        <input id='amount' type='number' min='0' value='${s.monthlyFare || 0}'>
+      </div>
+      <div class='btn-group' style='align-items:end'>
+        <button class='primary lg' id='btnPay'>سداد الآن</button>
+      </div>
+    </div>
+    <small class='muted'>عند الضغط على "سداد الآن" سننسخ رقم الـ IPA والمبلغ إلى الحافظة لتسهيل الدفع داخل تطبيق InstaPay.</small>
+  </div>
+`;
+
+    document.querySelector('#btnPay').onclick = () => {
+      const amt = parseFloat(document.querySelector('#amount').value) || 0;
+      const ipa = s.ipa?.trim();
+      if (!ipa) { alert('لم يتم ضبط IPA الخاص بصاحب السيارة في الإعدادات.'); return; }
+      navigator.clipboard.writeText(`IPA: ${ipa}
+Amount: ${amt}`);
+      alert('تم نسخ بيانات الدفع إلى الحافظة (IPA + المبلغ). افتح تطبيق InstaPay وأكمل الدفع.');
+    };
+
+    const date = document.querySelector('#date'); date.value = todayStr();
+    const etaInput = document.querySelector('#eta');
+    function alreadyBooked(trip) { return DB.read(KEYS.bookings, []).some(b => b.userId === u.id && b.date === date.value && b.trip === trip) }
+    function capFull(trip) { return bookingsFor(date.value, trip).length >= (trip === 'morning' ? s.capMorning : s.capReturn) }
+    function updateButtons() { const bm = document.querySelector('#bm'); const br = document.querySelector('#br'); bm.disabled = alreadyBooked('morning') || capFull('morning'); br.disabled = alreadyBooked('return') || capFull('return'); }
+    function renderCaps() { const d = date.value; document.querySelector('#caps').textContent = `ذهاب: ${Math.max(0, s.capMorning - bookingsFor(d, 'morning').length)} / ${s.capMorning} — عودة: ${Math.max(0, s.capReturn - bookingsFor(d, 'return').length)} / ${s.capReturn}` }
+    renderCaps(); updateButtons(); date.onchange = () => { renderCaps(); updateButtons(); };
+    function renderList() { const all = DB.read(KEYS.bookings, []).filter(b => b.userId === u.id).map(b => `<tr><td>${b.date}</td><td><b>${name}</b></td><td>${b.trip === 'morning' ? 'ذهاب' : 'عودة'}</td><td>${b.eta || '-'}</td><td><span class='chip'>مؤكد</span></td><td><button class='danger small' onclick="window._cancel('${b.id}')">إلغاء</button></td></tr>`).join('') || "<tr><td colspan='6' class='muted'>لا حجوزات</td></tr>"; document.querySelector('#list').innerHTML = all }
+    renderList(); window._cancel = (id) => { cancelBooking(id); renderCaps(); renderList(); updateButtons(); }
+    function tryBook(trip) { try { book(u.id, date.value, trip, etaInput.value || null); renderCaps(); renderList(); updateButtons(); alert('تم الحجز') } catch (e) { alert(e.message) } }
+    document.querySelector('#bm').onclick = () => tryBook('morning');
+    document.querySelector('#br').onclick = () => tryBook('return');
+    checkMonthlyReminders();
+  </script>
+</body>
+
+</html>
